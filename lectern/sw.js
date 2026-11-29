@@ -13,7 +13,7 @@
 // v8: adds the Weddings category.
 // v9: adds the Baptism and Confirmation category.
 // v10: adds Covenant, Healing and Wholeness, Pastoral Services, Blessing and Dedication.
-const CACHE = 'lectern-v11';
+const CACHE = 'lectern-v13';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (event) {
