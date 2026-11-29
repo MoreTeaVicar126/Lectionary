@@ -58,3 +58,7 @@ The footer shows the version you are running. Tap "Check for updates" at any tim
 
 **Export**
 Once you have chosen your Readings and Collect, select the hymns in the order they will be used in the service. The app then builds the service sheet based on that order, so that you can export to text or pdf to email to the Church Steward.
+
+### Lectern templates and copyright
+
+Lectern's Holy Communion templates reproduce wording from *The Methodist Worship Book* under the Methodist Church's copyright waiver (non-commercial use with acknowledgement: "Used with permission. [content] from [publication] © Trustees for Methodist Church Purposes. The Methodist Church in Britain."). Scripture, collects, the lectionary and other publishers' items are deliberately left out. The waiver is currently extended to the end of August 2028, so please check the [Methodist copyright guidance](https://www.methodist.org.uk/for-churches/care-and-accountability/copyright-guidance/) before then.
