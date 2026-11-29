@@ -8,7 +8,8 @@
 //
 // If you change index.html, bump CACHE below so installed copies refresh cleanly.
 // v2: adds the Hide service / Show service button.
-const CACHE = 'lectern-v2';
+// v3: adds the Help guide and generic wording.
+const CACHE = 'lectern-v3';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (event) {

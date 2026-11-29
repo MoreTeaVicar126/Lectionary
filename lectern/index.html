@@ -151,6 +151,22 @@ details.box>summary::-webkit-details-marker{display:none}
 .sheet .xd .xt h3{font:700 9pt var(--ui);text-transform:uppercase;letter-spacing:.08em;color:#6d1f3a}
 .sheet img.xp{display:block;width:100%;max-height:250mm;object-fit:contain;margin:6px auto 10px;break-inside:avoid;border:1px solid #ddd}
 .xprog{padding:30px;text-align:center;color:#666;font:16px var(--ui)}
+/* help */
+.help{padding-bottom:80px}
+.help .hlead{color:var(--muted);line-height:1.55;margin:4px 4px 0}
+.help details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;padding:0 18px}
+.help summary{font:700 19px var(--serif);padding:15px 0;cursor:pointer;list-style:none;display:flex;gap:12px;align-items:center;min-height:48px}
+.help summary::-webkit-details-marker{display:none}
+.help summary::after{content:"＋";margin-left:auto;color:var(--accent);font:700 20px var(--ui)}
+.help details[open] summary::after{content:"−"}
+.help .hb{padding:0 0 14px;line-height:1.6;font-size:17px}
+.help .hb p{margin:.5em 0}
+.help .hb h4{font:700 13px var(--ui);text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:1.3em 0 .3em}
+.help .hb ol,.help .hb ul{padding-left:1.35em;margin:.4em 0 .8em}
+.help .hb li{margin:.35em 0}
+.help .tip{background:var(--soft);border-left:4px solid var(--accent);padding:10px 14px;border-radius:8px;margin:.9em 0}
+.k{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 7px;background:var(--bg);font:600 .85em var(--ui);white-space:nowrap}
+.dnote{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 8px}
 @media print{
   html,body{height:auto!important;overflow:visible!important;background:#fff!important}
   .noprint{display:none!important}
@@ -170,6 +186,7 @@ details.box>summary::-webkit-details-marker{display:none}
     <div class="brand"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.2 1h3.6v6.2H20v3.6h-6.2V23h-3.6V10.8H4V7.2h6.2z"/></svg>Lectern</div>
     <div class="bar-title"></div>
     <div class="bar-actions">
+      <button class="btn" id="libHelp">Help</button>
       <button class="btn" id="libTheme" title="Light / dark">Day/Night</button>
       <button class="btn" id="libRestore">Restore</button>
       <button class="btn" id="libBackup">Backup all</button>
@@ -188,6 +205,7 @@ details.box>summary::-webkit-details-marker{display:none}
       <span class="grp view-only"><button class="btn" id="osMinus" aria-label="Smaller text">A−</button><button class="btn" id="osPlus" aria-label="Larger text">A+</button></span>
       <button class="btn view-only wide-only" id="hideBtn" title="Hide the order of service to give the detail the full screen">Hide service</button>
       <button class="btn view-only" id="awakeBtn" title="Stop the iPad screen dimming">Awake</button>
+      <button class="btn" id="svHelp">Help</button>
       <button class="btn" id="svTheme" title="Light / dark">Day/Night</button>
       <button class="btn" id="svExport">Export</button>
       <button class="btn primary" id="svEdit">Edit</button>
@@ -206,13 +224,13 @@ details.box>summary::-webkit-details-marker{display:none}
         <input type="date" id="edDate">
         <details class="box" id="pasteBox" open>
           <summary>1. Paste your Order of Service</summary>
-          <p style="margin:0 0 10px;color:var(--muted);line-height:1.5">Copy from Word (or anywhere) and paste below. Each line or paragraph becomes one line of the order, with bold, italic and underline kept. Pasting again later keeps any detail already attached to lines that haven’t changed.</p>
+          <p style="margin:0 0 10px;color:var(--muted);line-height:1.5">Copy from your word processor (or anywhere) and paste below. Each line or paragraph becomes one line of the order, with bold, italic and underline kept. Pasting again later keeps any detail already attached to lines that haven’t changed.</p>
           <div class="ce" id="pasteZone" contenteditable="true" data-ph="Paste here…" spellcheck="false"></div>
           <div class="mf"><button class="btn primary" id="buildReplace">Build order</button><button class="btn" id="buildAppend">Add to end</button></div>
         </details>
         <div class="box" style="padding-bottom:10px">
           <div style="font:700 17px var(--ui);padding:12px 0 4px">2. Attach detail to the lines you’ll tap</div>
-          <p style="margin:0 0 8px;color:var(--muted);line-height:1.5">Tap <b>＋ Music</b>, <b>＋ Reading</b> or <b>＋ Text</b> on a line to attach a hymn PDF, a Bible passage, a collect, intercessions… Edit lines, change their style, or move them with the arrows.</p>
+          <p style="margin:0 0 8px;color:var(--muted);line-height:1.5">Tap <b>＋ Music</b>, <b>＋ Reading</b> or <b>＋ Text</b> on a line to attach the words and/or music (a PDF or photo), a Bible passage, a collect, intercessions… Edit lines, change their style, or move them with the arrows.</p>
           <div id="editItems"></div>
           <div class="mf"><button class="btn" id="addLine">＋ Add a line</button></div>
         </div>
@@ -237,6 +255,16 @@ details.box>summary::-webkit-details-marker{display:none}
       </div>
     </aside>
   </div>
+</section>
+
+<!-- HELP -->
+<section id="helpView" class="view" hidden>
+  <header class="bar">
+    <button class="btn ghost" id="hpBack">‹ Back</button>
+    <div class="bar-title">Help</div>
+    <div class="bar-actions"><button class="btn" id="hpTheme" title="Light / dark">Day/Night</button></div>
+  </header>
+  <div class="scroll" id="hpScroll"><div class="wrap help" id="hpBody"></div></div>
 </section>
 
 <!-- EXPORT -->
@@ -265,8 +293,9 @@ details.box>summary::-webkit-details-marker{display:none}
     <label for="sdTitle">Heading shown when opened <span style="font-weight:400">(optional)</span></label>
     <input type="text" id="sdTitle" placeholder="e.g. StF 123, Isaiah 40:1–11, Collect for Advent 1">
     <label>Text — paste a reading, collect, prayer, intercessions…</label>
-    <div class="ce" id="sdText" contenteditable="true" data-ph="Paste text here (formatting from Word is kept)" spellcheck="false"></div>
-    <label>Music or documents — PDF or photos, any number of pages</label>
+    <div class="ce" id="sdText" contenteditable="true" data-ph="Paste text here (formatting from your word processor is kept)" spellcheck="false"></div>
+    <label>Words and/or music — PDF or photos, any number of pages</label>
+    <p class="dnote">Only attach material that is in the public domain or that you have permission to use. <a href="https://hymnary.org" target="_blank" rel="noopener" style="color:var(--accent)">Hymnary.org</a> is one source of public domain words and music.</p>
     <div id="sdFiles"></div>
     <button class="btn" id="sdAdd">＋ Add PDF or photo</button>
     <input type="file" id="sdFile" multiple accept="application/pdf,image/*" hidden>
@@ -430,7 +459,7 @@ let saveT=null;
 function save(){clearTimeout(saveT);saveT=setTimeout(flushSave,250)}
 async function flushSave(){clearTimeout(saveT);if(!S.cur)return;S.cur.updated=Date.now();try{await DB.put('services',S.cur)}catch(e){toast('Could not save – is the iPad storage full?',5000)}}
 function show(v){
-  S.view=v;for(const id of['library','service','export'])$('#'+id+'View').hidden=id!==v;
+  S.view=v;for(const id of['library','service','export','help'])$('#'+id+'View').hidden=id!==v;
   if(v==='service'&&cfg.awake)wake(true);else wake(false);
   window.scrollTo(0,0);
 }
@@ -458,15 +487,15 @@ function renderLibrary(){
   if(!S.services.length){
     box.append(h('div',{class:'card empty'},
       h('h3',null,'Your services will appear here'),
-      h('p',null,'Create a service, paste in your order of service, then attach the hymn PDFs, readings and prayers you’ll want a tap away. Everything stays on this iPad and works without a signal.'),
-      h('div',{class:'row',style:'justify-content:center;margin-top:16px'},h('button',{class:'btn primary',onclick:newService},'＋ New service'),h('button',{class:'btn',onclick:makeSample},'See a sample service'))));
+      h('p',null,'Create a service, paste in your order of service, then attach the words and music, readings and prayers you’ll want a tap away. Everything stays on this iPad and works without a signal.'),
+      h('div',{class:'row',style:'justify-content:center;margin-top:16px'},h('button',{class:'btn primary',onclick:newService},'＋ New service'),h('button',{class:'btn',onclick:makeSample},'See a sample service'),h('button',{class:'btn',onclick:openHelp},'Read the guide'))));
   }else{
     const{up,past,nod}=sortServices();
     const sec=(t,l)=>{if(!l.length)return;box.append(h('h2',null,t));l.forEach(s=>box.append(svcCard(s)))};
     sec('Coming up',up);sec('No date',nod);sec('Past',past);
   }
   box.append(h('div',{class:'hint'},
-    'Lectern keeps everything on this iPad, and nothing is sent anywhere. For safety, use ',h('b',null,'Backup all'),' now and then to save a copy to Files or iCloud Drive, and add Lectern to your Home Screen (Share → Add to Home Screen) so Safari never clears its storage.'));
+    'Lectern keeps everything on this iPad, and nothing is sent anywhere. For safety, use ',h('b',null,'Backup all'),' now and then to save a copy to Files or iCloud Drive, and add Lectern to your Home Screen (Share → Add to Home Screen) so the browser is less likely to clear its storage. The ',h('b',null,'Help'),' button at the top has a full guide.'));
 }
 function svcCard(s){
   const n=s.items.length,d=s.items.filter(i=>i.detail).length;
@@ -845,10 +874,261 @@ async function restore(file){
   }catch(e){toast('Couldn’t restore that file: '+(e&&e.message||e),5000)}
 }
 
+/* ---------- help ---------- */
+const HELP=[
+{t:'Welcome to Lectern',open:true,h:`
+<p>Lectern is a companion for the person leading worship. Before the service you paste in your order of service and attach the things you will need a tap away: the words and/or music of each hymn, the Collect, the readings, the intercessions and anything else. During the service you tap a line and its detail opens at once, full screen and easy to read.</p>
+<ul>
+<li>It is designed for an <b>iPad</b>, but it runs in any modern browser on a desktop, laptop or phone.</li>
+<li>Everything is stored <b>on the device you are using</b>. Nothing is uploaded or sent anywhere.</li>
+<li>Once Lectern has loaded for the first time it works <b>without a signal or Wi-Fi</b>, which is useful in a church with poor reception.</li>
+<li>There is no account or sign-in.</li>
+</ul>
+<div class="tip">New here? On an empty Services screen, tap <b>See a sample service</b> to look around a ready-made service, and come back to this guide whenever you like.</div>`},
+
+{t:'Quick start in seven steps',h:`
+<ol>
+<li>On the Services screen tap <span class="k">＋ New service</span>.</li>
+<li>Type a <b>title</b> and choose the <b>date</b>.</li>
+<li>Copy your order of service from your word processor (or any document or web page), paste it into box <b>1. Paste your Order of Service</b> and tap <span class="k">Build order</span>. Each line or paragraph becomes one line of the order.</li>
+<li>In box <b>2</b>, tap <span class="k">＋ Music</span>, <span class="k">＋ Reading</span> or <span class="k">＋ Text</span> beside a line to attach what it needs: a PDF or photo of the words and/or music, a reading, a collect, a prayer.</li>
+<li>Tap <span class="k">Done</span> (top right). Your service is saved automatically.</li>
+<li>On the day, open the service and <b>tap any line that has a button</b>. Use ◀ and ▶ to step through the details in order.</li>
+<li>Now and then tap <span class="k">Backup all</span> on the Services screen to keep a safe copy.</li>
+</ol>`},
+
+{t:'The Services screen (your library)',h:`
+<p>This is where Lectern opens. Your services are sorted into <b>Coming up</b> (today and later, soonest first), <b>No date</b> and <b>Past</b> (most recent first). Each card shows the title, date, how many lines it has and how many of them have detail attached.</p>
+<h4>Buttons on each card</h4>
+<ul>
+<li><span class="k">Duplicate</span> makes a copy, with the date moved on one week. This is the quickest way to start next Sunday’s service from a similar one.</li>
+<li><span class="k">Share copy</span> saves just that one service (with its attached files) as a backup file you can send to another device or person. See <i>Backing up and moving services</i>.</li>
+<li><span class="k">Delete</span> removes the service and its attached files. You are asked to confirm, and it cannot be undone.</li>
+</ul>
+<h4>Buttons along the top</h4>
+<ul>
+<li><span class="k">Help</span> opens this guide.</li>
+<li><span class="k">Day/Night</span> switches between light and dark. Until you choose, Lectern follows the device setting.</li>
+<li><span class="k">Restore</span> loads a backup file. <span class="k">Backup all</span> saves everything.</li>
+<li><span class="k">＋ New service</span> starts a blank service for the coming Sunday.</li>
+</ul>`},
+
+{t:'Setting up a service: pasting your order of service',h:`
+<p>Open a service and tap <span class="k">Edit</span>. Give it a <b>title</b> and <b>date</b> at the top, then use box 1.</p>
+<ol>
+<li>In your word processor (or anywhere else) select your order of service and copy it.</li>
+<li>Tap in the box marked <i>Paste here…</i> and paste.</li>
+<li>Tap <span class="k">Build order</span>. Each line or paragraph becomes one line. <b>Bold</b>, <i>italic</i> and <u>underline</u> are kept; other styling is tidied away.</li>
+</ol>
+<h4>Pasting more than once</h4>
+<ul>
+<li><span class="k">Build order</span> replaces the lines but <b>keeps any detail already attached</b> to lines whose wording has not changed. If some lines no longer match you are warned before anything is dropped.</li>
+<li><span class="k">Add to end</span> adds the pasted lines after the existing ones and touches nothing else.</li>
+</ul>
+<h4>Tips</h4>
+<ul>
+<li>Text styled as a heading in your document becomes a heading line. You can also change any line’s style in the editor.</li>
+<li>Tables are turned into one line per row.</li>
+<li>Don’t worry if a line comes out wrong. You can edit any line afterwards, or build the whole order by hand with <span class="k">＋ Add a line</span>.</li>
+</ul>`},
+
+{t:'Attaching words, music, readings and prayers',h:`
+<p>In box 2 of the editor, each line has a dashed button beside it: <span class="k">＋ Music</span>, <span class="k">＋ Reading</span>, <span class="k">＋ Text</span> or <span class="k">＋ Detail</span>. Lectern suggests the most likely one from the wording of the line (a line containing “hymn” suggests Music, “reading” suggests Reading, “collect” suggests Text), but they all open the same sheet, so choose whichever you like.</p>
+<p>The sheet has three parts, all optional, but you need at least one:</p>
+<ul>
+<li><b>Heading shown when opened</b>, for example <i>StF 123</i>, <i>Isaiah 40:1–11</i> or <i>Collect for Advent 1</i>. This also becomes the label on the button in the order of service.</li>
+<li><b>Text</b>: paste a reading, collect, prayer, intercessions or notes. Formatting from your word processor is kept, and long text can be enlarged when you use it.</li>
+<li><b>Words and/or music</b>: tap <span class="k">＋ Add PDF or photo</span> to choose one or more PDFs or pictures. A PDF can have any number of pages. Use ▲ and ▼ to put several files in order, and ✕ to take one out.</li>
+</ul>
+<p>Tap <span class="k">Save</span> to keep your changes, <span class="k">Cancel</span> to throw them away, or <span class="k">Remove detail</span> to take everything off that line.</p>
+<p>Once a line has detail its button becomes solid and shows the heading and page count. Tap it again at any time to change it.</p>
+<div class="tip"><b>Only attach what you may use.</b> See <i>Words, music and copyright</i> below.</div>`},
+
+{t:'Editing the lines of a service',h:`
+<p>In the editor every line can be changed in place. Just tap in the text and type.</p>
+<ul>
+<li><b>Enter</b> starts a new line below.</li>
+<li><b>Backspace</b> in an empty line deletes it (if it has no detail attached).</li>
+<li>▲ and ▼ move a line up or down the order.</li>
+<li><span class="k">Aa</span> changes the style of a line. Each tap moves round the three styles: <b>normal</b> (<span class="k">Aa</span>), <b>Heading</b> (small coloured capitals, used for sections such as <i>Gathering</i>) and <b>Note</b> (grey italics, for reminders to yourself).</li>
+<li><span class="k">＋</span> adds a blank line directly below.</li>
+<li><span class="k">✕</span> deletes the line. If it has detail attached you are asked first.</li>
+<li><span class="k">＋ Add a line</span> at the bottom adds a line at the end.</li>
+</ul>
+<p>Tap <span class="k">Done</span> when you have finished. Any lines left completely empty are cleared away. Changes are saved as you go, so there is no separate save button for the service itself.</p>`},
+
+{t:'Leading the service',h:`
+<p>Open a service from the Services screen. You see your order of service in large type. Lines with detail attached have a coloured button on the right.</p>
+<h4>Opening detail</h4>
+<ul>
+<li><b>Tap a line with a button</b> to open its words, music, reading or prayer.</li>
+<li>On a wide screen (an iPad held sideways, a laptop) the detail appears <b>beside</b> the order of service. On a narrower screen (an iPad held upright, a phone) it fills the screen, and <span class="k">‹ Order of Service</span> (or your device’s back gesture) returns you to the order.</li>
+<li><span class="k">◀</span> and <span class="k">▶</span> step to the previous or next line that has detail, so you can work through the service without going back to the list.</li>
+</ul>
+<h4>Making it readable</h4>
+<ul>
+<li><span class="k">A−</span> and <span class="k">A+</span> in the top bar change the size of the order of service. The pair in the detail header changes the size of text in the detail.</li>
+<li>For music and other PDFs or photos the header shows <span class="k">−</span> <span class="k">Fit</span> <span class="k">＋</span>. <span class="k">Fit</span> fits the page to the width of the screen; − and ＋ zoom out and in. Scroll to move down the pages.</li>
+<li>Lectern remembers your sizes for next time.</li>
+</ul>
+<h4>Keeping your place</h4>
+<p>Tap a line that has <i>no</i> button, such as “Sermon”, to highlight it as <b>“you are here”</b>. Tap it again to clear it. Opening a detail also marks that line.</p>
+<h4>Hide service (wide screens only)</h4>
+<p><span class="k">Hide service</span> gives the detail the whole width, handy for a full-page hymn. Tap <span class="k">Show service</span> to bring the order back.</p>`},
+
+{t:'Awake, Day/Night and text size',h:`
+<ul>
+<li><span class="k">Awake</span>: while a service is open the screen is kept from dimming or locking. A tick (<span class="k">Awake ✓</span>) means it is on. Tap to turn it off and save battery. This button only appears if your browser supports it.</li>
+<li><span class="k">Day/Night</span>: dark mode is easier on the eyes in a dim church; light mode is better in a bright one.</li>
+<li><span class="k">A−</span> / <span class="k">A+</span>: eight sizes, from small to very large. The order of service and the detail text are set separately.</li>
+</ul>
+<p>The Awake, A−/A+ and Hide service buttons are for use while leading, so they disappear when you are in the editor.</p>`},
+
+{t:'Printing or saving a service as a PDF (Export)',h:`
+<p>Tap <span class="k">Export</span> in a service to see a sheet with the whole service laid out in order, with <b>everything expanded in place</b>: each reading, prayer, hymn page and so on appears directly beneath its line. It is ideal for a printed copy, a church steward, or a backup you can read anywhere.</p>
+<ul>
+<li>Tick or untick <b>Include music &amp; pictures</b>. Unticked, the sheet shows just the order and text, with the names of any attached files listed instead. It is also quicker and smaller.</li>
+<li>Tap <span class="k">Print / Save as PDF</span>.</li>
+<li><b>On an iPad:</b> in the print screen, pinch <i>outwards</i> on the preview, then tap the <b>Share</b> button and choose <b>Save to Files</b> (or AirDrop, Mail and so on).</li>
+<li><b>On a desktop or laptop:</b> in the print dialogue choose “Save as PDF” as the destination instead of a printer.</li>
+</ul>
+<p>If nothing happens on an iPad, open Lectern in Safari itself (rather than a Home Screen shortcut) and try again.</p>`},
+
+{t:'Backing up and moving services between devices',h:`
+<p>Your services live in the browser on the device where you made them. To keep a copy safe, or to move a service to another device, Lectern saves ordinary backup files (ending <i>.json</i>).</p>
+<h4>Backing up everything</h4>
+<p>Tap <span class="k">Backup all</span> on the Services screen. On an iPad the Share sheet opens so you can <b>Save to Files</b>, put it in a cloud drive, AirDrop it or email it to yourself. On a desktop or laptop the file is downloaded. Do this after any big piece of work, and before changing or replacing a device.</p>
+<h4>Sending one service</h4>
+<p>Tap <span class="k">Share copy</span> on a service’s card. It saves that service alone, with its attached files.</p>
+<h4>Restoring</h4>
+<p>Tap <span class="k">Restore</span> and choose a backup file. The services in it are <b>added</b> to what you already have; nothing is overwritten. If a service with the same identity is already there, the restored one is added with “(restored)” after its title.</p>
+<h4>A good routine: prepare on a desktop or laptop, lead from the iPad</h4>
+<ol>
+<li>Build the service on a desktop or laptop, where it is easiest to copy, paste and find files.</li>
+<li>Tap <span class="k">Share copy</span> and email the file to yourself, or save it to a cloud drive.</li>
+<li>On the iPad open Lectern, tap <span class="k">Restore</span> and choose the file from Files or Mail.</li>
+</ol>
+<div class="tip">Backup files contain your attached PDFs and photos, so a service with a lot of music can be large. If it is too big for email, use a cloud drive, AirDrop or a shared folder instead.</div>`},
+
+{t:'Installing on the Home Screen and using it offline',h:`
+<p>Lectern is a web app. You open it once with a connection, and after that it works offline.</p>
+<h4>On an iPad or iPhone</h4>
+<ol>
+<li>Open Lectern in <b>Safari</b> while you are online and wait for it to finish loading (a few seconds).</li>
+<li>Tap the <b>Share</b> button, then <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+<li>From then on open Lectern from its icon. It opens full screen with no browser bars.</li>
+</ol>
+<h4>On a desktop or laptop</h4>
+<p>Bookmark the page, or use your browser’s “Install” option if it offers one. Open it once while online and it will then work offline.</p>
+<h4>Why bother with the Home Screen?</h4>
+<p>Browsers may clear the stored data of websites you haven’t visited for a while. An app added to the Home Screen is treated more kindly, so your services and music are much less likely to disappear. Whatever you do, <b>keep a backup</b>.</p>
+<h4>Check before the service</h4>
+<p>Put the device in <b>Airplane Mode</b>, open Lectern and open a service. If everything appears, you are ready for a church with no signal.</p>`},
+
+{t:'Updates',h:`
+<p>When you open Lectern while online it quietly checks for a newer version in the background. If there is one, it is picked up the <b>next time you open the app</b>: close it fully and open it again. Your saved services are never touched by an update.</p>
+<p>If you don’t seem to be getting an update, close Lectern completely (on an iPad, swipe it away in the app switcher), connect to the internet and open it again, once or twice.</p>`},
+
+{t:'Words, music and copyright',h:`
+<p>Lectern displays whatever you attach, but it cannot tell whether you are allowed to use it. Please attach only material that is in the <b>public domain</b>, or that you otherwise have permission to copy and display. For example, many older hymns and most older Bible translations are in the public domain, but modern hymns, songs, arrangements and some Bible versions are usually still in copyright.</p>
+<p>If you are looking for a PDF of words and/or music, <b>Hymnary.org</b> is one place to start, and it marks which texts and tunes are in the public domain. Many churches also hold a licence that covers copying and displaying words and music; check the terms of yours.</p>
+<p>The same goes for pasted text such as readings, collects and prayers. Check the translation or publication, and its permissions, before you paste.</p>
+<p>Your own photos and scans of material you have the right to use are fine.</p>
+<p>Lectern keeps everything on your own device and does not share it with anyone. A backup or shared copy contains whatever you attached, so think about who you send it to.</p>`},
+
+{t:'Privacy and where your data lives',h:`
+<ul>
+<li>Services, text and files are saved in your browser’s private storage on <b>this device only</b>. Nothing is sent to a server, and Lectern has no account.</li>
+<li>The only network use is fetching Lectern itself, and checking quietly for a newer copy.</li>
+<li>If you use a private or incognito window, the browser may not keep data between visits. Lectern warns you at the top of the Services screen. Use a normal window or the Home Screen app.</li>
+<li>If your device runs very short of storage, saving can fail; you will see a message. Remove old services, or large files you don’t need.</li>
+<li>Clearing the browser’s website data removes your services. That is why <b>Backup all</b> matters.</li>
+</ul>`},
+
+{t:'Button guide',h:`
+<p>A quick reference to every button.</p>
+<h4>Services screen</h4>
+<ul>
+<li><span class="k">Help</span>: this guide. <span class="k">Day/Night</span>: light or dark. <span class="k">Restore</span>: load a backup file. <span class="k">Backup all</span>: save every service. <span class="k">＋ New service</span>: start a blank service.</li>
+<li>On each card: <span class="k">Duplicate</span>, <span class="k">Share copy</span>, <span class="k">Delete</span>.</li>
+</ul>
+<h4>Open service (leading)</h4>
+<ul>
+<li><span class="k">‹ Services</span>: back to the library. <span class="k">A−</span> <span class="k">A+</span>: order text size. <span class="k">Hide service</span> / <span class="k">Show service</span>: give detail the full width (wide screens). <span class="k">Awake</span>: keep the screen on. <span class="k">Help</span>, <span class="k">Day/Night</span>, <span class="k">Export</span>, <span class="k">Edit</span>.</li>
+<li>In the detail: <span class="k">‹ Order of Service</span>, <span class="k">◀</span> <span class="k">▶</span> previous/next detail, <span class="k">A−</span> <span class="k">A+</span> text size, <span class="k">−</span> <span class="k">Fit</span> <span class="k">＋</span> page zoom.</li>
+</ul>
+<h4>Editing</h4>
+<ul>
+<li><span class="k">Done</span>: finish editing. <span class="k">Build order</span> / <span class="k">Add to end</span>: turn pasted text into lines. <span class="k">＋ Add a line</span>.</li>
+<li>On each line: ▲ ▼ move, <span class="k">Aa</span> / <span class="k">Heading</span> / <span class="k">Note</span> style, <span class="k">＋</span> add a line below, <span class="k">✕</span> delete, and the dashed <span class="k">＋ Music</span> / <span class="k">＋ Reading</span> / <span class="k">＋ Text</span> / <span class="k">＋ Detail</span> button to attach detail.</li>
+<li>In the detail sheet: <span class="k">＋ Add PDF or photo</span>, <span class="k">Save</span>, <span class="k">Cancel</span>, <span class="k">Remove detail</span>.</li>
+</ul>
+<h4>Export</h4>
+<ul><li><span class="k">‹ Back</span>, <b>Include music &amp; pictures</b>, <span class="k">Print / Save as PDF</span>.</li></ul>`},
+
+{t:'Troubleshooting',h:`
+<h4>My pasted order of service has come out as one long line, or looks odd.</h4>
+<p>Make sure you pasted into the box under <i>1. Paste your Order of Service</i>. Lines are split wherever the original had a new line or paragraph. If the source document is awkward, paste it into a plain text editor first, copy it again from there, and paste that into Lectern.</p>
+<h4>I pasted the order again and lost some attached detail.</h4>
+<p>Detail stays with a line only while the wording is <i>identical</i>. Lectern warns you before dropping any. Choose Cancel, correct the wording in the editor rather than re-pasting, or use <span class="k">Add to end</span> for new lines.</p>
+<h4>A file says it is “missing from this iPad’s storage”.</h4>
+<p>The line remembers the file’s name but the file itself is gone, which can happen after restoring a backup made without it, or if the browser cleared its storage. Open the editor, tap the line’s button and add the PDF or photo again.</p>
+<h4>“Could not open” a PDF.</h4>
+<p>The PDF may be damaged or password-protected. Try opening it in another app, saving or printing it to a fresh PDF, and attaching that. A photo or screenshot of the page also works.</p>
+<h4>The music is too small or too large.</h4>
+<p>Use <span class="k">Fit</span> to fit the width, then <span class="k">＋</span> or <span class="k">−</span> to adjust. On an iPad held sideways, <span class="k">Hide service</span> gives the music the full width.</p>
+<h4>The screen keeps dimming or locking.</h4>
+<p>Make sure <span class="k">Awake ✓</span> is on. If there is no Awake button, your browser doesn’t support it; set Auto-Lock to a longer time in the device’s settings, for the service.</p>
+<h4>My services have vanished.</h4>
+<p>You may be in a private window, or the browser has cleared its data. Open Lectern in a normal window (or from the Home Screen) and use <span class="k">Restore</span> with your latest backup.</p>
+<h4>Print / Save as PDF does nothing.</h4>
+<p>Open Lectern in Safari (not the Home Screen app) and try again. Turning off <b>Include music &amp; pictures</b> makes the sheet much lighter if the service is very large.</p>
+<h4>The back gesture closes the detail instead of leaving the app.</h4>
+<p>That is intentional on narrow screens. It takes you back from the detail to the order of service. Use <span class="k">‹ Services</span> to return to the library.</p>`},
+
+{t:'A checklist for Sunday morning',h:`
+<ol>
+<li>Open Lectern and open today’s service. Tap through each detail with <span class="k">▶</span> to check that every hymn, reading and prayer is there.</li>
+<li>Set the text sizes (<span class="k">A−</span> / <span class="k">A+</span>) and Day or Night to suit the room.</li>
+<li>Check <span class="k">Awake ✓</span> is on, and the device is charged or plugged in.</li>
+<li>If the signal is poor, try Airplane Mode and check the service still opens.</li>
+<li>Optionally, <span class="k">Export</span> a PDF copy to Files as a spare, or for the church steward.</li>
+<li>Afterwards: <span class="k">Backup all</span>, and <span class="k">Duplicate</span> the service as a starting point for next time.</li>
+</ol>`}
+];
+let helpBuilt=false;
+function buildHelp(){
+  const box=$('#hpBody');box.innerHTML='';
+  box.append(h('p',{class:'hlead'},'Everything you need to know about using Lectern. Tap a heading to open it, or type in the box to search.'));
+  const q=h('input',{type:'search',class:'field',id:'hpSearch',placeholder:'Search help…','aria-label':'Search help',autocomplete:'off',autocapitalize:'off'});
+  box.append(h('div',{class:'row',style:'margin:14px 0'},h('div',{style:'flex:1;min-width:200px'},q),
+    h('button',{class:'btn',onclick:()=>$$('#hpBody details').forEach(d=>{if(!d.hidden)d.open=true})},'Open all'),
+    h('button',{class:'btn',onclick:()=>$$('#hpBody details').forEach(d=>d.open=false)},'Close all')));
+  const none=h('div',{class:'hlead',hidden:true},'No help topics match that search.');
+  HELP.forEach(s=>{
+    const d=h('details',{open:s.open||null},h('summary',null,s.t),h('div',{class:'hb',html:s.h}));
+    d.dataset.txt=(s.t+' '+textOf(s.h)).toLowerCase();
+    box.append(d);
+  });
+  box.append(none);
+  q.addEventListener('input',()=>{
+    const v=q.value.trim().toLowerCase();let n=0;
+    $$('#hpBody details').forEach(d=>{const m=!v||v.split(/\s+/).every(w=>d.dataset.txt.includes(w));d.hidden=!m;if(m)n++;if(v&&m)d.open=true});
+    none.hidden=n>0;
+  });
+  helpBuilt=true;
+}
+function openHelp(){
+  if(S.view!=='help')S.helpFrom=S.view;
+  if(!helpBuilt)buildHelp();
+  show('help');$('#hpScroll').scrollTop=0;
+}
+
 /* ---------- wiring ---------- */
 function updateAwakeBtn(){const b=$('#awakeBtn');b.hidden=!('wakeLock' in navigator)||S.mode==='edit';b.classList.toggle('on',cfg.awake);b.textContent=cfg.awake?'Awake ✓':'Awake'}
 function bump(key,d){cfg[key]=Math.max(0,Math.min(SCALES.length-1,cfg[key]+d));LS.set(key,cfg[key]);applyCfg()}
 function wire(){
+  $('#libHelp').onclick=openHelp;$('#svHelp').onclick=openHelp;$('#hpTheme').onclick=toggleTheme;$('#hpBack').onclick=()=>show(S.helpFrom==='service'&&S.cur?'service':'library');
   $('#libNew').onclick=newService;$('#libTheme').onclick=toggleTheme;$('#svTheme').onclick=toggleTheme;
   $('#libBackup').onclick=()=>S.services.length?backup(S.services):toast('Nothing to back up yet');
   $('#libRestore').onclick=()=>$('#importFile').click();
