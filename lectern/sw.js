@@ -13,7 +13,8 @@
 // v8: adds the Weddings category.
 // v9: adds the Baptism and Confirmation category.
 // v10: adds Covenant, Healing and Wholeness, Pastoral Services, Blessing and Dedication.
-const CACHE = 'lectern-v14';
+// v15: one-page A4 Order of Service with Share / Save PDF.
+const CACHE = 'lectern-v15';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (event) {

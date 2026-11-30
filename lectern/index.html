@@ -167,7 +167,13 @@ details.box>summary::-webkit-details-marker{display:none}
 .help .tip{background:var(--soft);border-left:4px solid var(--accent);padding:10px 14px;border-radius:8px;margin:.9em 0}
 .k{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 7px;background:var(--bg);font:600 .85em var(--ui);white-space:nowrap}
 .dnote{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 8px}
+.sheet.os{padding:0;background:none;box-shadow:none;max-width:210mm}
+.ossvg{display:block;width:100%;height:auto;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.3)}
+.xprow{display:flex;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);font-size:16px;line-height:1.3}
+.xprow.st-h span{font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.06em}
+.xprow.st-k span{font-style:italic;color:var(--muted)}
 @media print{
+  .sheet.os .ossvg{box-shadow:none;width:210mm;height:297mm}
   html,body{height:auto!important;overflow:visible!important;background:#fff!important}
   .noprint{display:none!important}
   section.view{height:auto!important;display:block!important}
@@ -222,6 +228,8 @@ details.box>summary::-webkit-details-marker{display:none}
         <input type="text" id="edTitle" placeholder="e.g. Morning Worship – Advent 1">
         <label for="edDate">Date</label>
         <input type="date" id="edDate">
+        <label for="edMwb">Methodist Worship Book page (optional)</label>
+        <input type="text" id="edMwb" placeholder="e.g. 117" inputmode="text" autocomplete="off">
         <details class="box" id="pasteBox" open>
           <summary>1. Paste your Order of Service</summary>
           <p style="margin:0 0 10px;color:var(--muted);line-height:1.5">Copy from your word processor (or anywhere) and paste below. Each line or paragraph becomes one line of the order, with bold, italic and underline kept. Pasting again later keeps any detail already attached to lines that haven’t changed.</p>
@@ -271,14 +279,21 @@ details.box>summary::-webkit-details-marker{display:none}
 <section id="exportView" class="view" hidden>
   <header class="bar noprint">
     <button class="btn ghost" id="xBack">‹ Back</button>
-    <div class="bar-title">Export preview</div>
+    <div class="bar-title">Export</div>
     <div class="bar-actions">
-      <label style="display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="xMusic" checked style="width:22px;height:22px"> Include music &amp; pictures</label>
-      <button class="btn primary" id="xPrint">Print / Save as PDF</button>
+      <span class="grp"><button class="btn" id="xModeOs">One-page order</button><button class="btn" id="xModeFull">Full service</button></span>
+      <label id="xMusicLbl" style="display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="xMusic" checked style="width:22px;height:22px"> Include music &amp; pictures</label>
+      <button class="btn primary" id="xPdf">Share / Save PDF</button>
+      <button class="btn" id="xPrint">Print</button>
     </div>
   </header>
   <div class="scroll" id="xScroll">
-    <div class="noprint" style="max-width:210mm;margin:14px auto 0;padding:0 14px;color:var(--muted);font-size:14px;line-height:1.5">On the iPad: tap <b>Print / Save as PDF</b>, then <b>pinch outwards</b> on the preview and tap the <b>Share</b> button → <b>Save to Files</b> (or AirDrop / Mail). If nothing happens, open Lectern in Safari and try again.</div>
+    <div class="noprint" id="xNote" style="max-width:210mm;margin:14px auto 0;padding:0 14px;color:var(--muted);font-size:14px;line-height:1.5">On the iPad: tap <b>Print / Save as PDF</b>, then <b>pinch outwards</b> on the preview and tap the <b>Share</b> button → <b>Save to Files</b> (or AirDrop / Mail). If nothing happens, open Lectern in Safari and try again.</div>
+    <details class="noprint box" id="xPick" style="max-width:210mm;margin:12px auto 0">
+      <summary>Choose which lines appear</summary>
+      <div id="xPickBody" style="max-height:340px;overflow:auto;margin-top:8px"></div>
+      <div class="mf"><button class="btn" id="xReset">Reset to automatic</button></div>
+    </details>
     <div class="sheet" id="sheet"></div>
   </div>
 </section>
@@ -563,13 +578,14 @@ async function saveAsTemplate(svc){
   const name=prompt('Save as a template named:',svc.title||'My template');
   if(name===null)return;
   const nf=svc.items.reduce((n,i)=>n+(i.detail?i.detail.files.length:0),0);
-  const t={id:uid(),tpl:true,title:name.trim()||'My template',date:'',updated:Date.now(),
-    items:svc.items.map(i=>({id:uid(),html:i.html,style:i.style,detail:i.detail?{title:i.detail.title,html:i.detail.html,files:[]}:null}))};
+  const t={id:uid(),tpl:true,title:name.trim()||'My template',mwb:svc.mwb||'',date:'',updated:Date.now(),
+    items:svc.items.map(i=>({id:uid(),html:i.html,style:i.style,os:typeof i.os==='boolean'?i.os:undefined,detail:i.detail?{title:i.detail.title,html:i.detail.html,files:[]}:null}))};
   S.tpls.push(t);await DB.put('services',t);
   toast('Saved as a template'+(nf?'. Attached PDFs and photos are not included.':'.'),nf?5000:3000);
 }
 async function fromTemplate(t){
-  const s={id:uid(),title:t.name||t.title,date:nextSunday(),updated:Date.now(),items:t.items.map(i=>({id:uid(),html:i.html,style:i.style,detail:i.detail?{title:i.detail.title,html:i.detail.html,files:[]}:null}))};
+  const mm=/MWB pp?\s*(\d[\d–\-, ]*\d|\d)/.exec(t.desc||'');
+  const s={id:uid(),title:t.name||t.title,mwb:t.mwb||(mm?mm[1]:''),date:nextSunday(),updated:Date.now(),items:t.items.map(i=>({id:uid(),html:i.html,style:i.style,os:typeof i.os==='boolean'?i.os:undefined,detail:i.detail?{title:i.detail.title,html:i.detail.html,files:[]}:null}))};
   S.services.push(s);await DB.put('services',s);openService(s.id,'edit');
 }
 async function newService(){
@@ -612,7 +628,7 @@ function setMode(m){
   $('#svEdit').textContent=edit?'Done':'Edit';
   $$('.view-only').forEach(e=>e.hidden=edit);
   $('#svTitle').textContent=S.cur.title||'Untitled service';
-  if(edit){closeDetail(true);renderEditor();$('#edTitle').value=S.cur.title||'';$('#edDate').value=S.cur.date||'';$('#pasteBox').open=!S.cur.items.length;$('#orderPane').scrollTop=0}
+  if(edit){closeDetail(true);renderEditor();$('#edTitle').value=S.cur.title||'';$('#edDate').value=S.cur.date||'';$('#edMwb').value=S.cur.mwb||'';$('#pasteBox').open=!S.cur.items.length;$('#orderPane').scrollTop=0}
   else{
     S.cur.items=S.cur.items.filter(i=>textOf(i.html)||i.detail);
     flushSave();renderOrder();renderDetail();updateAwakeBtn();$('#orderPane').scrollTop=0;
@@ -884,7 +900,167 @@ async function buildExport(){
   if(my!==xGen)return;sheet.innerHTML='';sheet.append(frag);
 }
 async function openExport(){
-  await flushSave();show('export');buildExport();
+  await flushSave();show('export');setXMode(S.xmode||'os');
+}
+
+/* ---------- one-page order of service (A4, real PDF) ---------- */
+const OS_RE=/\b(hymns?|songs?|psalms?|readings?|lessons?|gospel|epistle|scriptures?|sermon|address|anthem|canticle|magnificat|benedictus|nunc dimittis|te deum)\b|\b\d{1,3}[.:]\d{1,3}\b|^book:/i;
+const osAuto=(it,t)=>it.style==='k'?false:it.style==='h'?true:OS_RE.test(t);
+function osLines(){
+  const rows=S.cur.items.filter(i=>textOf(i.html)).map(it=>{const t=textOf(it.html);return{it,t,on:typeof it.os==='boolean'?it.os:osAuto(it,t)}});
+  const title=(S.cur.title||'').trim().toLowerCase();
+  rows.forEach((r,i)=>{
+    if(r.it.style!=='h'||typeof r.it.os==='boolean')return;
+    const low=r.t.toLowerCase();
+    if(low==='order of service'||low===title){r.on=false;return}
+    let any=false;for(let j=i+1;j<rows.length&&rows[j].it.style!=='h';j++)if(rows[j].on){any=true;break}
+    r.on=any;
+  });
+  return rows;
+}
+function osMwb(){
+  const v=(S.cur.mwb||'').trim();if(!v)return'';
+  if(/^\d+$/.test(v))return'MWB p'+v;
+  if(/^\d+\s*[-–,]\s*\d+/.test(v))return'MWB pp'+v.replace(/\s*-\s*/,'–');
+  return /^mwb/i.test(v)?v:'MWB '+v;
+}
+const OSF={R:{css:'"Times New Roman",Times,serif',w:'400',s:'normal',n:'F1'},B:{css:'"Times New Roman",Times,serif',w:'700',s:'normal',n:'F2'},I:{css:'"Times New Roman",Times,serif',w:'400',s:'italic',n:'F3'},H:{css:'Helvetica,Arial,sans-serif',w:'700',s:'normal',n:'F4'}};
+const CP1252={'€':128,'‚':130,'ƒ':131,'„':132,'…':133,'†':134,'‡':135,'ˆ':136,'‰':137,'Š':138,'‹':139,'Œ':140,'Ž':142,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'˜':152,'™':153,'š':154,'›':155,'œ':156,'ž':158,'Ÿ':159};
+function osClean(s){let o='';for(const ch of String(s).normalize('NFC')){const c=ch.codePointAt(0);
+  if((c>=32&&c<127)||(c>=161&&c<256)||CP1252[ch])o+=ch;
+  else if(c===160||(c>=0x2000&&c<=0x200a)||c===0x202f)o+=' ';
+  else if(c===0x2010||c===0x2011||c===0x2212)o+='-';
+  else if(c===0x200b||c===0xfeff||c===0xad)o+='';
+  else o+='?'}return o}
+let _osctx=null;
+function osMeasure(str,f,size,ls){
+  if(!_osctx)_osctx=document.createElement('canvas').getContext('2d');
+  const F=OSF[f];_osctx.font=F.s+' '+F.w+' 100px '+F.css;
+  return _osctx.measureText(str).width*size/100+(ls||0)*str.length;
+}
+function osWrap(runs,width,size,ls){
+  const toks=[];
+  runs.forEach(r=>r.t.split(/(\s+)/).forEach(p=>{if(p!=='')toks.push({t:p,f:r.f,sp:/^\s+$/.test(p)})}));
+  const lines=[];let cur=[],w=0;
+  for(const k of toks){
+    const kw=osMeasure(k.t,k.f,size,ls);
+    if(k.sp){if(cur.length){cur.push({t:k.t,f:k.f,w:kw});w+=kw}continue}
+    if(w+kw>width&&cur.some(c=>!/^\s+$/.test(c.t))){while(cur.length&&/^\s+$/.test(cur[cur.length-1].t))cur.pop();lines.push(cur);cur=[];w=0}
+    cur.push({t:k.t,f:k.f,w:kw});w+=kw;
+  }
+  if(cur.length)lines.push(cur);
+  return lines.map(l=>{const out=[];let x=0;for(const c of l){const p=out[out.length-1];if(p&&p.f===c.f)p.t+=c.t;else out.push({t:c.t,f:c.f,x});x+=c.w}return out});
+}
+function osLayout(sc){
+  const W=595.28,H=841.89,M=52,cw=W-2*M,ops=[],ACC='#6d1f3a';
+  let y=M;
+  const put=(line,y0,size,col,ls)=>line.forEach(c=>ops.push({k:'t',x:M+c.x,y:y0,t:c.t,f:c.f,s:size,c:col,ls:ls||0}));
+  const title=osClean(S.cur.title||'Order of Service'),mwb=osClean(osMwb());
+  const tsz=24*sc,msz=10.5*sc,mls=.5*sc,mw=mwb?osMeasure(mwb,'H',msz,mls):0;
+  const tl=osWrap([{t:title,f:'B'}],cw-(mwb?mw+18:0),tsz,0);
+  y+=tsz*.8;
+  tl.forEach((l,i)=>{put(l,y,tsz,'#111111');if(i<tl.length-1)y+=tsz*1.15});
+  if(mwb)ops.push({k:'t',x:W-M-mw,y:M+tsz*.8,t:mwb,f:'H',s:msz,c:ACC,ls:mls});
+  const date=osClean(fmtDate(S.cur.date));
+  if(date){y+=tsz*.5;const dsz=12*sc;y+=dsz*.8;ops.push({k:'t',x:M,y,t:date,f:'I',s:dsz,c:'#555555',ls:0});y+=dsz*.2}
+  y+=9*sc;ops.push({k:'r',x1:M,x2:W-M,y,w:1.4,c:ACC});y+=8*sc;
+  const rows=osLines().filter(r=>r.on);let first=true;
+  for(const r of rows){
+    const t=osClean(r.t);
+    if(r.it.style==='h'){
+      const hs=9.5*sc,ls=.9*sc;
+      y+=first?4*sc:15*sc;y+=hs;
+      osWrap([{t:t.toUpperCase(),f:'H'}],cw,hs,ls).forEach((l,i)=>{if(i)y+=hs*1.3;put(l,y,hs,ACC,ls)});
+      y+=4*sc;ops.push({k:'r',x1:M,x2:W-M,y,w:.6,c:'#bbbbbb'});y+=6*sc;
+    }else{
+      const bs=12.5*sc,m=/^([^:]{2,42}?):\s*(.+)$/.exec(t);
+      const runs=m&&OS_RE.test(m[1])?[{t:m[1],f:'B'},{t:'   '+m[2],f:'R'}]:[{t:t,f:r.it.style==='k'?'I':'R'}];
+      y+=bs;
+      osWrap(runs,cw,bs,0).forEach((l,i)=>{if(i)y+=bs*1.28;put(l,y,bs,'#111111')});
+      y+=bs*.3+5*sc;
+    }
+    first=false;
+  }
+  return{ops,bottom:y,fit:y<=H-M+2,W,H};
+}
+function osBuild(){
+  let best=null;
+  for(let sc=1.3;sc>=.5;sc-=.03){best=osLayout(sc);best.sc=sc;if(best.fit)break}
+  return best;
+}
+function osSvg(L){
+  const NS='http://www.w3.org/2000/svg',mk=(n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e};
+  const svg=mk('svg',{viewBox:'0 0 '+L.W+' '+L.H,class:'ossvg',role:'img','aria-label':'Order of Service preview'});
+  svg.append(mk('rect',{x:0,y:0,width:L.W,height:L.H,fill:'#fff'}));
+  for(const o of L.ops){
+    if(o.k==='r'){svg.append(mk('line',{x1:o.x1,x2:o.x2,y1:o.y,y2:o.y,stroke:o.c,'stroke-width':o.w}));continue}
+    const F=OSF[o.f],t=mk('text',{x:o.x,y:o.y,'font-family':F.css.replace(/"/g,"'"),'font-weight':F.w,'font-style':F.s,'font-size':o.s,fill:o.c,style:'white-space:pre'});
+    if(o.ls)t.setAttribute('letter-spacing',o.ls);
+    t.textContent=o.t;svg.append(t);
+  }
+  return svg;
+}
+function osPdf(L){
+  const H=L.H,hex=c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255).toFixed(3)).join(' ');
+  const enc=s=>{let o='';for(const ch of s){const b=CP1252[ch]?String.fromCharCode(CP1252[ch]):ch;o+=(b==='\\'||b==='('||b===')')?'\\'+b:b}return o};
+  let cs='';
+  for(const o of L.ops){
+    if(o.k==='r')cs+=hex(o.c)+' RG '+o.w.toFixed(2)+' w '+o.x1.toFixed(2)+' '+(H-o.y).toFixed(2)+' m '+o.x2.toFixed(2)+' '+(H-o.y).toFixed(2)+' l S\n';
+    else cs+='BT '+hex(o.c)+' rg /'+OSF[o.f].n+' '+o.s.toFixed(2)+' Tf '+(o.ls||0).toFixed(2)+' Tc '+o.x.toFixed(2)+' '+(H-o.y).toFixed(2)+' Td ('+enc(o.t)+') Tj ET\n';
+  }
+  const fonts=['Times-Roman','Times-Bold','Times-Italic','Helvetica-Bold'];
+  const objs=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>',
+    '<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+L.W+' '+L.H+']/Resources<</Font<</F1 5 0 R/F2 6 0 R/F3 7 0 R/F4 8 0 R>>>>/Contents 4 0 R>>',
+    '<</Length '+cs.length+'>>\nstream\n'+cs+'endstream',
+    ...fonts.map(f=>'<</Type/Font/Subtype/Type1/BaseFont/'+f+'/Encoding/WinAnsiEncoding>>'),
+    '<</Title ('+enc(osClean((S.cur.title||'Order of Service')+(S.cur.date?' - '+fmtDate(S.cur.date):'')).replace(/[^\x20-\x7e]/g,''))+')/Producer (Lectern)>>'];
+  let out='%PDF-1.4\n',offs=[];
+  objs.forEach((o,i)=>{offs.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+  const xr=out.length;
+  out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<</Size '+(objs.length+1)+'/Root 1 0 R/Info 9 0 R>>\nstartxref\n'+xr+'\n%%EOF\n';
+  const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;
+  return new Blob([u],{type:'application/pdf'});
+}
+function buildOrder(){
+  const sheet=$('#sheet');sheet.className='sheet os';sheet.innerHTML='';
+  const L=osBuild();sheet.append(osSvg(L));
+  if(!L.fit)sheet.append(h('div',{class:'noprint',style:'color:var(--danger);margin:10px 4px;font:600 15px var(--ui)'},'Too many lines to fit on one page. Untick some under “Choose which lines appear”.'));
+  renderPick();
+}
+function renderPick(){
+  const box=$('#xPickBody'),top=box.scrollTop;box.innerHTML='';
+  const rows=osLines();
+  if(!rows.length)box.append(h('p',{style:'color:var(--muted)'},'This service has no lines yet.'));
+  rows.forEach(r=>{
+    const id='xp_'+r.it.id,cb=h('input',{type:'checkbox',id,style:'width:22px;height:22px;flex:none'});cb.checked=r.on;
+    cb.onchange=()=>{r.it.os=cb.checked;save();buildOrder()};
+    box.append(h('label',{for:id,class:'xprow st-'+(r.it.style||'n')},cb,h('span',null,r.t)));
+  });
+  box.scrollTop=top;
+}
+function osReset(){S.cur.items.forEach(i=>{delete i.os});save();buildOrder()}
+async function osShare(){
+  if(!S.cur)return;
+  const L=osBuild();
+  if(!L.fit)toast('Some lines will run off the page – untick a few first',4500);
+  const nm=(S.cur.title||'service').replace(/[\\/:*?"<>|]/g,'-');
+  await deliver(osPdf(L),'Order of Service – '+nm+(S.cur.date?' – '+S.cur.date:'')+'.pdf');
+}
+function xPrint(){
+  if(S.xmode!=='os'){window.print();return}
+  const st=h('style',null,'@page{size:A4;margin:0}');document.head.append(st);
+  const done=()=>{st.remove();window.removeEventListener('afterprint',done)};
+  window.addEventListener('afterprint',done);setTimeout(done,60000);window.print();
+}
+const X_NOTE_OS='<b>Share / Save PDF</b> makes a one-page A4 PDF. On an iPad it opens the share sheet, so you can choose Mail, Messages, AirDrop or Save to Files. On a desktop or laptop it downloads. Hymns and readings are picked automatically; use <b>Choose which lines appear</b> to add or remove lines.';
+let X_NOTE_FULL='';
+function setXMode(m){
+  S.xmode=m;xGen++;const os=m==='os';
+  $('#xModeOs').classList.toggle('on',os);$('#xModeFull').classList.toggle('on',!os);
+  $('#xMusicLbl').style.display=os?'none':'flex';$('#xPdf').style.display=os?'':'none';$('#xPick').style.display=os?'':'none';
+  $('#xPrint').textContent=os?'Print':'Print / Save as PDF';
+  $('#xNote').innerHTML=os?X_NOTE_OS:X_NOTE_FULL;
+  if(os)buildOrder();else{$('#sheet').className='sheet';buildExport()}
 }
 
 /* ---------- backup / restore ---------- */
@@ -912,8 +1088,8 @@ async function restore(file){
     for(const f of data.files||[])await DB.put('files',{id:f.id,name:f.name,mime:f.mime,pages:f.pages||1,buf:fromB64(f.data),size:0});
     let n=0;
     for(const s0 of data.services){
-      const s={id:String(s0.id||uid()),tpl:!!s0.tpl,title:String(s0.title||''),date:/^\d{4}-\d\d-\d\d$/.test(s0.date||'')?s0.date:'',updated:Date.now(),
-        items:(s0.items||[]).map(i=>({id:uid(),html:cleanLine(String(i.html||'')),style:['n','h','k'].includes(i.style)?i.style:'n',
+      const s={id:String(s0.id||uid()),tpl:!!s0.tpl,title:String(s0.title||''),mwb:String(s0.mwb||''),date:/^\d{4}-\d\d-\d\d$/.test(s0.date||'')?s0.date:'',updated:Date.now(),
+        items:(s0.items||[]).map(i=>({id:uid(),html:cleanLine(String(i.html||'')),style:['n','h','k'].includes(i.style)?i.style:'n',os:typeof i.os==='boolean'?i.os:undefined,
           detail:i.detail?{title:String(i.detail.title||''),html:cleanRich(String(i.detail.html||'')),files:(i.detail.files||[]).map(f=>({id:String(f.id),name:String(f.name||'file'),mime:String(f.mime||''),pages:+f.pages||1}))}:null}))};
       const ex=S.services.concat(S.tpls).findIndex(x=>x.id===s.id);
       if(ex>=0){s.id=uid();s.title+=' (restored)'}
@@ -1033,11 +1209,19 @@ const HELP=[
 </ul>
 <p>The Awake, A−/A+ and Hide service buttons are for use while leading, so they disappear when you are in the editor.</p>`},
 
-{t:'Printing or saving a service as a PDF (Export)',h:`
-<p>Tap <span class="k">Export</span> in a service to see a sheet with the whole service laid out in order, with <b>everything expanded in place</b>: each reading, prayer, hymn page and so on appears directly beneath its line. It is ideal for a printed copy, a church steward, or a backup you can read anywhere.</p>
+{t:'One-page order of service and PDF (Export)',h:`
+<p>Tap <span class="k">Export</span> in a service and choose <span class="k">One-page order</span> for a clean A4 sheet to send to the church steward, organist or preachers. It shows the title with the Methodist Worship Book page beside it (type the page in the <b>Methodist Worship Book page</b> box when editing the service; the Holy Communion templates fill it in for you), then the headings, hymns and readings in the order they come.</p>
+<ul>
+<li>Hymns, psalms, readings, gospels and sermons are chosen automatically. Open <b>Choose which lines appear</b> to tick or untick any line, or <b>Reset to automatic</b>.</li>
+<li>Fill in each hymn and reading on its line first (for example <i>Hymn 345: Love divine</i> or <i>Old Testament: Isaiah 40.1–11</i>) so the sheet shows them.</li>
+<li>Tap <span class="k">Share / Save PDF</span>. On an iPad the share sheet opens, so you can choose Mail, Messages, AirDrop or Save to Files. On a desktop or laptop the PDF downloads.</li>
+<li>The text is real text in the PDF, so it stays sharp and small. If there are too many lines for one page the type shrinks to fit; if it still cannot fit you will be told to untick some.</li>
+</ul>
+<h4>Full service</h4>
+<p>Choose <span class="k">Full service</span> for the longer version. Tap <span class="k">Export</span> in a service to see a sheet with the whole service laid out in order, with <b>everything expanded in place</b>: each reading, prayer, hymn page and so on appears directly beneath its line. It is ideal for a printed copy, a church steward, or a backup you can read anywhere.</p>
 <ul>
 <li>Tick or untick <b>Include music &amp; pictures</b>. Unticked, the sheet shows just the order and text, with the names of any attached files listed instead. It is also quicker and smaller.</li>
-<li>Tap <span class="k">Print / Save as PDF</span>.</li>
+<li>Tap <span class="k">Print / Save as PDF</span> (in the full service this uses your device’s print screen).</li>
 <li><b>On an iPad:</b> in the print screen, pinch <i>outwards</i> on the preview, then tap the <b>Share</b> button and choose <b>Save to Files</b> (or AirDrop, Mail and so on).</li>
 <li><b>On a desktop or laptop:</b> in the print dialogue choose “Save as PDF” as the destination instead of a printer.</li>
 </ul>
@@ -1132,7 +1316,7 @@ const HELP=[
 <li>In the detail sheet: <span class="k">＋ Add PDF or photo</span>, <span class="k">Save</span>, <span class="k">Cancel</span>, <span class="k">Remove detail</span>.</li>
 </ul>
 <h4>Export</h4>
-<ul><li><span class="k">‹ Back</span>, <b>Include music &amp; pictures</b>, <span class="k">Print / Save as PDF</span>.</li></ul>`},
+<ul><li><span class="k">‹ Back</span>, <span class="k">One-page order</span> / <span class="k">Full service</span>, <span class="k">Share / Save PDF</span> (one-page order), <b>Include music &amp; pictures</b> (full service), <span class="k">Print</span>.</li></ul>`},
 
 {t:'Troubleshooting',h:`
 <h4>My pasted order of service has come out as one long line, or looks odd.</h4>
@@ -1205,8 +1389,11 @@ function wire(){
   $('#svEdit').onclick=()=>setMode(S.mode==='edit'?'view':'edit');
   $('#svExport').onclick=openExport;
   $('#xBack').onclick=()=>{xGen++;show('service')};
-  $('#xMusic').onchange=buildExport;
-  $('#xPrint').onclick=()=>window.print();
+  $('#xMusic').onchange=()=>{if(S.xmode!=='os')buildExport()};
+  X_NOTE_FULL=$('#xNote').innerHTML;
+  $('#xPrint').onclick=xPrint;$('#xPdf').onclick=osShare;$('#xReset').onclick=osReset;
+  $('#xModeOs').onclick=()=>setXMode('os');$('#xModeFull').onclick=()=>setXMode('full');
+  $('#edMwb').oninput=e=>{S.cur.mwb=e.target.value.trim();save()};
   $('#osMinus').onclick=()=>bump('os',-1);$('#osPlus').onclick=()=>bump('os',1);
   $('#dsMinus').onclick=()=>bump('ds',-1);$('#dsPlus').onclick=()=>bump('ds',1);
   $('#hideBtn').onclick=()=>setHide(!S.hide);
