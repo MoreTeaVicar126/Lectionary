@@ -109,7 +109,7 @@ section.view{display:flex;flex-direction:column;height:100vh;height:100dvh;paddi
 /* editor */
 .ed{max-width:900px;margin:0 auto;padding:18px 16px 100px}
 .ed label{display:block;font:600 14px var(--ui);color:var(--muted);margin:14px 0 6px}
-.ed input[type=text],.ed input[type=date],.field{width:100%;min-height:46px;padding:8px 12px;font-size:17px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.ed input[type=text],.ed input[type=date],.ed input[type=search],.field{width:100%;min-height:46px;padding:8px 12px;font-size:17px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .ce{min-height:120px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:19px/1.5 var(--serif);outline:none;-webkit-user-select:text;user-select:text;overflow:auto;max-height:50vh}
 .ce:focus,.field:focus,.etxt:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
 .ce:empty:before,.etxt:empty:before{content:attr(data-ph);color:var(--muted)}
@@ -167,6 +167,8 @@ details.box>summary::-webkit-details-marker{display:none}
 .help .tip{background:var(--soft);border-left:4px solid var(--accent);padding:10px 14px;border-radius:8px;margin:.9em 0}
 .k{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 7px;background:var(--bg);font:600 .85em var(--ui);white-space:nowrap}
 .dnote{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 8px}
+.hyrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hyrow input{flex:1;min-width:200px}
+#hyRes .frow,#hyList .frow{margin-top:8px;margin-bottom:0}
 .sheet.os{padding:0;background:none;box-shadow:none;max-width:210mm}
 .ossvg{display:block;width:100%;height:auto;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.3)}
 .xprow{display:flex;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);font-size:16px;line-height:1.3}
@@ -194,6 +196,7 @@ details.box>summary::-webkit-details-marker{display:none}
     <div class="bar-actions">
       <button class="btn" id="libHelp">Help</button>
       <button class="btn" id="libTheme" title="Light / dark">Day/Night</button>
+      <button class="btn" id="libHymns" title="Hymn words from your own RTF files">Hymns</button>
       <button class="btn" id="libRestore">Restore</button>
       <button class="btn" id="libBackup">Backup all</button>
       <button class="btn primary" id="libNew">＋ New service</button>
@@ -307,6 +310,11 @@ details.box>summary::-webkit-details-marker{display:none}
     <div id="sdFor" style="color:var(--muted);margin-bottom:6px;font-family:var(--serif);font-size:17px"></div>
     <label for="sdTitle">Heading shown when opened <span style="font-weight:400">(optional)</span></label>
     <input type="text" id="sdTitle" placeholder="e.g. StF 123, Isaiah 40:1–11, Collect for Advent 1">
+    <div id="hyFind">
+      <label for="hyQ">Hymn words from your library <span style="font-weight:400">(optional)</span></label>
+      <div class="hyrow"><input type="search" id="hyQ" placeholder="Hymn number or first words" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn sm" id="hyOpen">Library…</button></div>
+      <div id="hyRes"></div>
+    </div>
     <label>Text — paste a reading, collect, prayer, intercessions…</label>
     <div class="ce" id="sdText" contenteditable="true" data-ph="Paste text here (formatting from your word processor is kept)" spellcheck="false"></div>
     <label>Words and/or music — PDF or photos, any number of pages</label>
@@ -315,6 +323,24 @@ details.box>summary::-webkit-details-marker{display:none}
     <button class="btn" id="sdAdd">＋ Add PDF or photo</button>
     <input type="file" id="sdFile" multiple accept="application/pdf,image/*" hidden>
     <div class="mf"><button class="btn danger" id="sdRemove">Remove detail</button><span class="sp"></span><button class="btn" id="sdCancel">Cancel</button><button class="btn primary" id="sdSave">Save</button></div>
+  </div>
+</div>
+<div class="modal" id="hyModal" hidden>
+  <div class="mc ed" style="padding:18px 20px 20px;max-width:760px">
+    <h2>Hymn library</h2>
+    <p class="dnote" id="hyStat"></p>
+    <p class="dnote" id="hyMem" hidden style="color:var(--danger)">This browser is not keeping data between visits (private window?), so the library will be lost when you close Lectern.</p>
+    <p class="dnote">Add the RTF files of hymn words that you are licensed to use. They are read and kept on <b>this device only</b>; they are never uploaded and are not part of a backup. You can add files again at any time: a hymn already in the library is simply updated.</p>
+    <label for="hyBook">Hymn book label <span style="font-weight:400">(optional)</span></label>
+    <input type="text" id="hyBook" placeholder="Leave blank to read it from each file, e.g. StF" autocomplete="off">
+    <div class="hyrow" style="margin-top:12px"><button class="btn primary" id="hyAddFiles">＋ Add RTF files…</button><button class="btn" id="hyAddDir">＋ Add a folder…</button></div>
+    <input type="file" id="hyFiles" multiple accept=".rtf,text/rtf,application/rtf,text/richtext" hidden>
+    <input type="file" id="hyDir" webkitdirectory multiple hidden>
+    <div class="dnote" id="hyProg" style="margin-top:8px"></div>
+    <label for="hyFilter">Look in the library</label>
+    <input type="search" id="hyFilter" placeholder="Number or words" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="hyList"></div>
+    <div class="mf"><button class="btn danger" id="hyClear">Remove all</button><span class="sp"></span><button class="btn primary" id="hyClose">Done</button></div>
   </div>
 </div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
@@ -818,6 +844,220 @@ function buildFromPaste(append){
   $('#editItems').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
+/* ---------- hymn library: RTF reader ---------- */
+const HY_CP1252={128:8364,130:8218,131:402,132:8222,133:8230,134:8224,135:8225,136:710,137:8240,138:352,139:8249,140:338,142:381,145:8216,146:8217,147:8220,148:8221,149:8226,150:8211,151:8212,152:732,153:8482,154:353,155:8250,156:339,158:382,159:376};
+const RTF_SYM={emdash:'—',endash:'–',lquote:'‘',rquote:'’',ldblquote:'“',rdblquote:'”',bullet:'•',emspace:' ',enspace:' ',qmspace:' '};
+const RTF_SKIP=new Set(['fonttbl','colortbl','expandedcolortbl','stylesheet','info','pict','header','footer','headerl','headerr','footerl','footerr','footnote','object','themedata','colorschememapping','latentstyles','datastore','generator','listtable','listoverridetable','rsidtbl','revtbl','xmlnstbl','private','fldinst','bkmkstart','bkmkend']);
+function rtfParse(src){
+  const paras=[];let runs=[],txt='';
+  let st={b:false,i:false,u:false,sup:false,sub:false,uc:1,skip:false};const stack=[];
+  let skipN=0;
+  const flushTxt=()=>{if(txt){runs.push({t:txt,b:st.b,i:st.i,u:st.u,sup:st.sup,sub:st.sub});txt=''}};
+  const endPara=()=>{flushTxt();paras.push(runs);runs=[]};
+  const put=s=>{if(st.skip)return;if(skipN>0){skipN--;return}
+    txt+=s};
+  // format changes must start a new run
+  const fmt=(k,v)=>{if(st[k]===v)return;flushTxt();st[k]=v};
+  const n=src.length;let p=0;
+  while(p<n){
+    const c=src[p];
+    if(c==='{'){stack.push({...st});p++;continue}
+    if(c==='}'){flushTxt();if(stack.length)st=stack.pop();p++;continue}
+    if(c==='\\'){
+      p++;const d=src[p];
+      if(d===undefined)break;
+      if(d==='\n'||d==='\r'){if(!st.skip)endPara();p++;continue}
+      if(d==='\\'||d==='{'||d==='}'){put(d);p++;continue}
+      if(d==="'"){const hx=src.substr(p+1,2);p+=3;if(!st.skip){if(skipN>0){skipN--}else{const v=parseInt(hx,16);if(!isNaN(v))txt+=String.fromCharCode(HY_CP1252[v]||v)}}continue}
+      if(d==='*'){p++;st.skip=true;continue}
+      if(d==='~'){put(' ');p++;continue}
+      if(d==='-'||d==='_'){if(d==='_')put('‑');p++;continue}
+      if(/[a-zA-Z]/.test(d)){
+        let q=p;while(q<n&&/[a-zA-Z]/.test(src[q]))q++;
+        const w=src.slice(p,q);let num=null;
+        if(src[q]==='-'||/[0-9]/.test(src[q]||'')){let r=q;if(src[r]==='-')r++;while(r<n&&/[0-9]/.test(src[r]))r++;num=parseInt(src.slice(q,r),10);q=r}
+        if(src[q]===' ')q++;
+        p=q;
+        if(RTF_SKIP.has(w)){st.skip=true;continue}
+        switch(w){
+          case'par':case'sect':case'page':if(!st.skip)endPara();break;
+          case'line':put('\n');break;
+          case'tab':put('\t');break;
+          case'b':fmt('b',num!==0);break;
+          case'i':fmt('i',num!==0);break;
+          case'ul':case'uld':case'uldb':fmt('u',num!==0);break;
+          case'ulnone':fmt('u',false);break;
+          case'super':fmt('sup',true);fmt('sub',false);break;
+          case'sub':fmt('sub',true);fmt('sup',false);break;
+          case'nosupersub':fmt('sup',false);fmt('sub',false);break;
+          case'plain':fmt('b',false);fmt('i',false);fmt('u',false);fmt('sup',false);fmt('sub',false);break;
+          case'uc':st.uc=num==null?1:num;break;
+          case'u':{if(!st.skip){let v=num<0?num+65536:num;put(String.fromCharCode(v===8232?10:v));skipN=st.uc}break}
+          default:if(RTF_SYM[w])put(RTF_SYM[w]);
+        }
+        continue;
+      }
+      p++;continue;
+    }
+    if(c==='\n'||c==='\r'){p++;continue}
+    if(skipN>0&&!st.skip){skipN--;p++;continue}
+    if(!st.skip)txt+=c;
+    p++;
+  }
+  if(txt||runs.length)endPara();
+  return paras;
+}
+const BOOK_ABBR=[[/singing the faith/i,'StF'],[/hymns\s*(?:and|&)\s*psalms/i,'H&P'],[/church hymnary/i,'CH4'],[/mission praise/i,'MP'],[/songs of fellowship/i,'SoF']];
+function bookLabelFrom(name){name=(name||'').trim();if(!name)return'';for(const[re,ab]of BOOK_ABBR)if(re.test(name))return ab;const w=name.split(/\s+/).filter(x=>/^[A-Za-z]/.test(x)&&!/^(the|of|and|a)$/i.test(x));return w.length>1?w.map(x=>x[0].toUpperCase()).join(''):name}
+function rtfToHymn(src,fileName,bookOverride){
+  const paras=rtfParse(src);
+  const blocks=[];let footer='';let footBook='',footNum=null;
+  for(const runs of paras){
+    const plain=runs.map(r=>r.t).join('').replace(/[ \t]+/g,' ').replace(/ ?\n ?/g,'\n').trim();
+    if(!plain)continue;
+    if(/^Reproduced from/i.test(plain)){
+      const m=plain.match(/^Reproduced from\s+(.+?)(?:\s+Electronic Words Edition)?,\s*number\s+(\d+)/i);
+      if(m){footBook=m[1].trim();footNum=+m[2]}
+      footer=plain.split('\n').map(l=>esc(l.trim())).join('<br>');continue;
+    }
+    let html='';
+    for(const r of runs){
+      let t=esc(r.t.replace(/\t+/g,' ')).replace(/\n/g,'<br>');
+      if(!t.replace(/<br>/g,'').trim()&&!/<br>/.test(t)){html+=t;continue}
+      html+=wrapFmt(t,r);
+    }
+    html=tidy(html.replace(/[  ]*<br>[  ]*/g,'<br>').replace(/ {2,}/g,' ')).replace(/^((?:<[^>]+>)*)\s*(\d{1,2})\s+/,'$1<b>$2</b> ');
+    blocks.push({html,plain});
+  }
+  const first=blocks.length?blocks[0].plain.replace(/^\d{1,2}\s+/,'').split('\n')[0].trim():'';
+  const title=first.replace(/[\s,;:.!?–—-]+$/,'');
+  const baseNum=(String(fileName||'').replace(/\.[^.]*$/,'').match(/(\d+)(?!.*\d)/)||[])[1];
+  const num=footNum!=null?footNum:(baseNum?+baseNum:null);
+  const book=(bookOverride||'').trim()||bookLabelFrom(footBook);
+  let html=blocks.map(b=>'<p>'+b.html+'</p>').join('');
+  if(footer)html+='<p><i>'+footer+'</i></p>';
+  const text=(title+' '+blocks.map(b=>b.plain).join(' ')).toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu,' ').replace(/\s+/g,' ');
+  return{book,num,title,html,text,name:String(fileName||'')};
+}
+
+/* ---------- hymn library: storage, search, import, screens ---------- */
+/* Kept in its own small database on this device only. It is never part of a service backup. */
+const HY=(()=>{
+  let db=null,mem=null,cache=null;
+  const ready=new Promise(res=>{
+    try{
+      const r=indexedDB.open('lectern-hymns',1);
+      r.onupgradeneeded=()=>{r.result.createObjectStore('hymns',{keyPath:'id'})};
+      r.onsuccess=()=>{db=r.result;db.onversionchange=()=>db.close();res()};
+      r.onerror=r.onblocked=()=>{mem=new Map();res()};
+    }catch(e){mem=new Map();res()}
+  });
+  const io=(mode,fn)=>new Promise((res,rej)=>{const t=db.transaction('hymns',mode);const r=fn(t.objectStore('hymns'));t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error)});
+  const all=async()=>{await ready;if(!cache)cache=mem?[...mem.values()]:await io('readonly',o=>o.getAll());return cache};
+  const put=async recs=>{
+    await all();
+    if(mem)recs.forEach(r=>mem.set(r.id,r));else await io('readwrite',o=>{recs.forEach(r=>o.put(r))});
+    const m=new Map(cache.map(r=>[r.id,r]));recs.forEach(r=>m.set(r.id,r));cache=[...m.values()];
+  };
+  const del=async id=>{await all();if(mem)mem.delete(id);else await io('readwrite',o=>o.delete(id));cache=cache.filter(r=>r.id!==id)};
+  const clear=async()=>{await all();if(mem)mem.clear();else await io('readwrite',o=>o.clear());cache=[]};
+  return{all,put,del,clear,isMem:()=>!!mem};
+})();
+const hyLabel=r=>(r.book?r.book+' ':'')+(r.num!=null?r.num:'');
+const hyCmp=(a,b)=>(a.book||'').localeCompare(b.book||'')||((a.num==null?1e9:a.num)-(b.num==null?1e9:b.num))||a.title.localeCompare(b.title);
+const HY_STOP=new Set(['hymn','hymns','song','songs','the','of','and','an','to','in','for','with','tune','verse','verses','all','psalm','sing','sung']);
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function hySearch(q,list,limit){
+  q=(q||'').toLowerCase().replace(/&amp;/g,'&');
+  const nums=(q.match(/\d+/g)||[]).map(Number);
+  const books=[...new Set(list.map(r=>(r.book||'').toLowerCase()).filter(Boolean))];
+  const qBooks=books.filter(b=>new RegExp('(^|[^a-z0-9])'+reEsc(b)+'($|[^a-z0-9])').test(q));
+  const words=(q.match(/[\p{L}']{2,}/gu)||[]).filter(w=>!HY_STOP.has(w)&&!books.includes(w));
+  if(!nums.length&&!words.length)return[];
+  const need=Math.max(1,Math.ceil(words.length*.7)),out=[];
+  for(const r of list){
+    let s=0,hit=0;const t=r.title.toLowerCase();
+    if(r.num!=null&&nums.includes(r.num)){s+=10;if(qBooks.length)s+=qBooks.includes((r.book||'').toLowerCase())?5:-4}
+    for(const w of words){if(t.includes(w)){hit++;s+=3}else if(r.text.includes(w)){hit++;s+=1}}
+    if(words.length&&hit<need&&!(r.num!=null&&nums.includes(r.num)))continue;
+    if(s>0)out.push([s,r]);
+  }
+  out.sort((a,b)=>b[0]-a[0]||hyCmp(a[1],b[1]));
+  return out.slice(0,limit||8).map(x=>x[1]);
+}
+async function hyImport(fileList){
+  const files=[...fileList].filter(f=>/\.rtf$/i.test(f.name)||/rtf|richtext/i.test(f.type));
+  if(!files.length){toast('No RTF files found there',4000);return}
+  const override=$('#hyBook').value;const seen=new Set((await HY.all()).map(r=>r.id));
+  let add=0,upd=0,bad=0;const batch=[];
+  try{
+    for(let i=0;i<files.length;i++){
+      $('#hyProg').textContent='Reading '+(i+1)+' of '+files.length+'…';
+      try{
+        const src=new TextDecoder('windows-1252').decode(await readBuf(files[i]));
+        if(!/^\s*\{\\rtf/.test(src)){bad++;continue}
+        const r=rtfToHymn(src,files[i].name,override);
+        if(!r.title){bad++;continue}
+        r.id=(r.book||'')+'#'+(r.num!=null?r.num:r.name);r.added=Date.now();
+        if(seen.has(r.id))upd++;else add++;seen.add(r.id);batch.push(r);
+      }catch(e){bad++}
+      if(batch.length>=40)await HY.put(batch.splice(0));
+      if(i%8===7)await new Promise(r=>setTimeout(r));
+    }
+    if(batch.length)await HY.put(batch);
+  }catch(e){toast('Couldn’t save the hymns: '+(e&&e.message||e),6000)}
+  $('#hyProg').textContent='';
+  toast(add+' added'+(upd?', '+upd+' updated':'')+(bad?', '+bad+' skipped':''),5000);
+  hyRenderList();
+}
+async function hyRenderList(){
+  const all=await HY.all(),q=$('#hyFilter').value.trim();
+  const books={};all.forEach(r=>{const b=r.book||'no book';books[b]=(books[b]||0)+1});
+  $('#hyStat').textContent=all.length?all.length+' hymn'+(all.length===1?'':'s')+' on this device ('+Object.keys(books).map(b=>b+': '+books[b]).join(', ')+')':'The library is empty.';
+  $('#hyMem').hidden=!HY.isMem();
+  const rows=(q?hySearch(q,all,100):all.slice().sort(hyCmp).slice(0,100));
+  const box=$('#hyList');box.innerHTML='';
+  rows.forEach(r=>box.append(h('div',{class:'frow'},
+    h('div',{class:'fn'},hyLabel(r)+'  '+r.title),
+    h('button',{class:'btn sm danger','aria-label':'Remove '+hyLabel(r),onclick:async()=>{await HY.del(r.id);hyRenderList()}},'✕'))));
+  if(all.length>rows.length&&!q)box.append(h('div',{class:'dnote'},'Showing the first '+rows.length+'. Type in the box above to find others.'));
+  if(q&&!rows.length)box.append(h('div',{class:'dnote'},'No hymn matches that.'));
+  hyRefresh();
+}
+/* the “find” box inside the detail sheet */
+async function hyRefresh(){
+  const box=$('#hyRes');if(!box||$('#sdModal').hidden&&!SD)return;
+  const all=await HY.all(),q=$('#hyQ').value.trim();box.innerHTML='';
+  if(!all.length){box.append(h('div',{class:'dnote'},'No hymn words on this device yet. Tap Library to add your RTF files.'));return}
+  if(!q){box.append(h('div',{class:'dnote'},'Type a hymn number or the first words.'));return}
+  const res=hySearch(q,all,6);
+  if(!res.length){box.append(h('div',{class:'dnote'},'No match in the library.'));return}
+  res.forEach(r=>box.append(h('div',{class:'frow'},
+    h('div',{class:'fn'},hyLabel(r)+'  '+r.title),
+    h('button',{class:'btn sm primary',onclick:()=>hyUse(r)},'Use these words'))));
+}
+function hyUse(r){
+  if(textOf($('#sdText').innerHTML)&&!confirm('Replace the text already here with the words of '+hyLabel(r)+'?'))return;
+  $('#sdText').innerHTML=r.html;$('#hyRes').innerHTML='';
+  toast('Words of '+hyLabel(r)+' added – tap Save');
+}
+function hyPrefill(it){
+  $('#hyQ').value=textOf(it.html).replace(/[:–—-]+/g,' ').trim();
+  hyRefresh();
+}
+function hyWire(){
+  const open=()=>{$('#hyFilter').value='';hyRenderList();$('#hyModal').hidden=false;$('#hyModal .mc').scrollTop=0};
+  $('#libHymns').onclick=open;$('#hyOpen').onclick=open;
+  $('#hyClose').onclick=()=>{$('#hyModal').hidden=true;hyRefresh()};
+  $('#hyAddFiles').onclick=()=>$('#hyFiles').click();
+  const dir=$('#hyDir');if('webkitdirectory' in dir)$('#hyAddDir').onclick=()=>dir.click();else $('#hyAddDir').hidden=true;
+  $('#hyFiles').onchange=e=>{const l=[...e.target.files];e.target.value='';hyImport(l)};
+  dir.onchange=e=>{const l=[...e.target.files];e.target.value='';hyImport(l)};
+  $('#hyFilter').addEventListener('input',hyRenderList);
+  $('#hyQ').addEventListener('input',hyRefresh);
+  $('#hyClear').onclick=async()=>{if(!confirm('Remove every hymn from the library on this device? Your services are not affected.'))return;await HY.clear();hyRenderList()};
+}
+
 /* detail sheet */
 let SD=null;
 function editDetail(it){
@@ -825,7 +1065,7 @@ function editDetail(it){
   SD={it,files:d.files.map(f=>({...f})),added:[]};
   $('#sdFor').textContent=textOf(it.html)||'(empty line)';
   $('#sdTitle').value=d.title||'';$('#sdText').innerHTML=d.html||'';
-  renderSdFiles();$('#sdModal').hidden=false;$('#sdModal .mc').scrollTop=0;
+  renderSdFiles();hyPrefill(it);$('#sdModal').hidden=false;$('#sdModal .mc').scrollTop=0;
 }
 function renderSdFiles(){
   const box=$('#sdFiles');box.innerHTML='';
@@ -1280,6 +1520,18 @@ const HELP=[
 </ul>
 <p>The template wording is used with permission under the Methodist Church’s copyright waiver: <i>Used with permission. Holy Communion services from The Methodist Worship Book © Trustees for Methodist Church Purposes. The Methodist Church in Britain.</i> See the <a href="https://www.methodist.org.uk/for-churches/care-and-accountability/copyright-guidance/" target="_blank" rel="noopener">Methodist copyright guidance</a>. Each template ends with this acknowledgement; please keep it if you share or print the service. Texts of the Gloria, the creeds, Sanctus, Benedictus and the Lord’s Prayer come from <i>Praying Together</i> © 1988 English Language Liturgical Consultation (ELLC), as acknowledged in a note at the end of each template.</p>`},
 
+{t:'Your hymn words (RTF library)',h:`
+<p>If you hold a licence to use the words of hymns in your own worship planning, Lectern can keep them for you and add the words to any hymn line in a service, ready to tap through.</p>
+<ul>
+<li>On the Services screen tap <span class="k">Hymns</span>, then <span class="k">＋ Add RTF files…</span>. On an iPad, tap into the folder in Files, tap <b>Select</b>, then <b>Select All</b>. On a desktop or laptop you can also choose <span class="k">＋ Add a folder…</span>.</li>
+<li>Lectern reads each RTF file (bold, italic and verse numbers are kept, and so is the copyright acknowledgement in the file). The number and hymn book come from the file where they are given, or from the file name. If a file does not say, type a label such as <i>StF</i> in <b>Hymn book label</b> before adding.</li>
+<li>The words are saved in this device’s private storage only. They are not uploaded, not in the app itself and not included in <b>Backup all</b>, so on each device (for example your iPad and your desktop) you add the files once. Adding the same files again just updates them.</li>
+<li>In a service, tap <b>Edit</b>, then the <b>＋ Music</b> button on a hymn line. Under <b>Hymn words from your library</b> the box is already filled in from the line (for example <i>StF 97: When all your mercies</i>), with the best matches below. Tap <span class="k">Use these words</span>, check them, then <b>Save</b>. You can still add a PDF of the music as well.</li>
+<li>If the line gives only a number, the match is by number; if two books share a number, put the book label in the line (for example <i>StF 97</i>) and Lectern prefers that book. You can also search by typing any words from the hymn.</li>
+<li>The words are copied into that service. If you <b>Share copy</b> or <b>Backup all</b>, the copy contains those words, so send it only to people covered by your licence. The one-page order of service lists titles only.</li>
+<li>To remove hymns, open <span class="k">Hymns</span> and tap ✕, or <span class="k">Remove all</span>.</li>
+</ul>`},
+
 {t:'Words, music and copyright',h:`
 <p>Lectern displays whatever you attach, but it cannot tell whether you are allowed to use it. Please attach only material that is in the <b>public domain</b>, or that you otherwise have permission to copy and display. For example, many older hymns and most older Bible translations are in the public domain, but modern hymns, songs, arrangements and some Bible versions are usually still in copyright.</p>
 <p>If you are looking for a PDF of words and/or music, <b>Hymnary.org</b> is one place to start, and it marks which texts and tunes are in the public domain. Many churches also hold a licence that covers copying and displaying words and music; check the terms of yours.</p>
@@ -1301,7 +1553,7 @@ const HELP=[
 <p>A quick reference to every button.</p>
 <h4>Services screen</h4>
 <ul>
-<li><span class="k">Help</span>: this guide. <span class="k">Day/Night</span>: light or dark. <span class="k">Restore</span>: load a backup file. <span class="k">Backup all</span>: save every service. <span class="k">＋ New service</span>: start a blank service.</li>
+<li><span class="k">Help</span>: this guide. <span class="k">Day/Night</span>: light or dark. <span class="k">Hymns</span>: your hymn word library (RTF). <span class="k">Restore</span>: load a backup file. <span class="k">Backup all</span>: save every service. <span class="k">＋ New service</span>: start a blank service.</li>
 <li>On each card: <span class="k">Duplicate</span>, <span class="k">Share copy</span>, <span class="k">Delete</span>.</li>
 </ul>
 <h4>Open service (leading)</h4>
@@ -1383,7 +1635,7 @@ function wire(){
   $('#libHelp').onclick=openHelp;$('#svHelp').onclick=openHelp;$('#hpTheme').onclick=toggleTheme;$('#hpBack').onclick=()=>show(S.helpFrom==='service'&&S.cur?'service':'library');
   $('#libNew').onclick=chooser;$('#libTheme').onclick=toggleTheme;$('#svTheme').onclick=toggleTheme;
   $('#libBackup').onclick=()=>(S.services.length||S.tpls.length)?backup(S.services.concat(S.tpls)):toast('Nothing to back up yet');
-  $('#libRestore').onclick=()=>$('#importFile').click();
+  $('#libRestore').onclick=()=>$('#importFile').click();hyWire();
   $('#importFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f)};
   $('#svBack').onclick=async()=>{await flushSave();closeDetail(true);S.cur=null;renderLibrary();show('library')};
   $('#svEdit').onclick=()=>setMode(S.mode==='edit'?'view':'edit');
