@@ -15,7 +15,8 @@
 // v10: adds Covenant, Healing and Wholeness, Pastoral Services, Blessing and Dedication.
 // v15: one-page A4 Order of Service with Share / Save PDF.
 // v16: hymn library (RTF words kept on the device).
-const CACHE = 'lectern-v16';
+// v17: drag lines to reorder; Rubric, Hymn and Bible line styles.
+const CACHE = 'lectern-v17';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (event) {
